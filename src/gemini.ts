@@ -29,6 +29,7 @@ export async function generateWithRetry(
       } catch (err) {
         lastErr = err;
         if (isFatal(err)) throw err;
+        if ((err as { status?: number }).status === 404) break; // model missing: next model now
         console.warn(`[WARN] Gemini ${model} failed (${(err as { status?: number }).status ?? (err as Error).message}), retrying`);
       }
     }
