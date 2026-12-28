@@ -1,0 +1,35 @@
+name: Test Send (Discord / LINE)
+
+on:
+  workflow_dispatch:
+    inputs:
+      channels:
+        description: "ส่งทดสอบไปที่ไหน"
+        type: choice
+        options:
+          - both
+          - discord
+          - line
+        default: both
+      message:
+        description: "ข้อความทดสอบ (เว้นว่างได้)"
+        type: string
+        required: false
+
+jobs:
+  test-send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install
+      - run: npm run test-send
+        env:
+          TEST_CHANNELS: ${{ inputs.channels }}
+          TEST_MESSAGE: ${{ inputs.message }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
+          LINE_TARGET_ID: ${{ secrets.LINE_TARGET_ID }}

@@ -66,6 +66,9 @@ async function main() {
     throw new Error("Set DISCORD_WEBHOOK_URL and/or LINE_CHANNEL_ACCESS_TOKEN");
   }
 
+  if (!webhookUrl) console.warn("[WARN] DISCORD_WEBHOOK_URL not set: skipping Discord");
+  if (!lineToken) console.warn("[WARN] LINE_CHANNEL_ACCESS_TOKEN not set: skipping LINE");
+
   // Send to every channel; one failing must not block the other.
   const sent: string[] = [];
   const errors: unknown[] = [];

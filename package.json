@@ -5,7 +5,8 @@
   "scripts": {
     "start": "tsx src/index.ts",
     "dry-run": "tsx src/index.ts --dry-run",
-    "register-commands": "tsx scripts/register-commands.ts"
+    "register-commands": "tsx scripts/register-commands.ts",
+    "test-send": "tsx src/test-send.ts"
   },
   "dependencies": {
     "@google/genai": "^1.0.0",
