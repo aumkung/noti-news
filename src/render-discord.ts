@@ -20,7 +20,7 @@ const CATEGORIES: { key: Category; label: string; color: number }[] = [
 ];
 
 const DESC_LIMIT = 4096;
-const MESSAGE_CHAR_LIMIT = 5800; // Discord: 6000 chars across all embeds in one message
+const MESSAGE_CHAR_LIMIT = 4500; // Discord: 6000 chars across all embeds in one message
 const MESSAGE_EMBED_LIMIT = 10;
 
 function cut(text: string, max: number): string {
@@ -66,7 +66,7 @@ export function renderDiscordDigest(
   const header: DiscordEmbed = {
     title: "📰 Tech & Market Digest",
     description: cut(
-      `**${todayBkk}**${digest.overview_th ? `\n\n${digest.overview_th}` : ""}`,
+      `**${todayBkk}**${digest.overview_th ? `\n\n${cut(digest.overview_th, 1500)}` : ""}`,
       DESC_LIMIT
     ),
     color: 0x5865f2,
@@ -90,9 +90,9 @@ export function renderDiscordDigest(
         .join(" · ");
       const badge = item.source_urls.length > 1 ? ` 📚 ${item.source_urls.length} แหล่ง` : "";
       return [
-        `**${idx + 1}. ${item.title_th}**${badge}`,
-        item.summary_th,
-        `> 💡 ${item.why_it_matters_th}`,
+        `**${idx + 1}. ${cut(item.title_th, 200)}**${badge}`,
+        cut(item.summary_th, 700),
+        `> 💡 ${cut(item.why_it_matters_th, 300)}`,
         `🔗 ${links}`,
       ].join("\n");
     });
@@ -101,7 +101,10 @@ export function renderDiscordDigest(
     let description = "";
     for (const block of blocks) {
       const next = description ? `${description}\n\n${block}` : block;
-      if (next.length > DESC_LIMIT) break;
+      if (next.length > DESC_LIMIT) {
+        if (!description) description = cut(block, DESC_LIMIT);
+        break;
+      }
       description = next;
     }
 
