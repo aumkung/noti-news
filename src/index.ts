@@ -31,6 +31,13 @@ async function main() {
     maxPerCategory: config.maxItemsPerCategory,
   });
 
+  const count = (list: { category: string }[]) =>
+    Object.entries(list.reduce<Record<string, number>>((a, x) => ((a[x.category] = (a[x.category] ?? 0) + 1), a), {}))
+      .map(([k, v]) => `${k}=${v}`)
+      .join(" ");
+  console.log(`Candidates per category: ${count(candidates)}`);
+  console.log(`Stories per category:    ${count(digest.items)}`);
+
   const embeds = renderDiscordDigest(digest, markets, candidates);
   const lineFlex = renderLineFlex(digest, markets, candidates);
   const lineMessages = renderLineMessages(digest, markets, candidates);

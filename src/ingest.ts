@@ -25,14 +25,15 @@ export async function fetchAllNews(
   timeoutMs = 12000
 ): Promise<RawNewsItem[]> {
   const feedParser = timeoutMs === 12000 ? parser : new Parser({ timeout: timeoutMs, headers: { "User-Agent": USER_AGENT } });
-  const cutoffMs = Date.now() - 36 * 60 * 60 * 1000;
+  // 72h window: seen-urls already stops repeats, and quiet days (weekends, holidays) still fill up.
+  const cutoffMs = Date.now() - 72 * 60 * 60 * 1000;
   const results: RawNewsItem[] = [];
 
   await Promise.all(
     config.feeds.map(async (feed) => {
       try {
         const parsed = await feedParser.parseURL(feed.url);
-        for (const entry of (parsed.items ?? []).slice(0, 8)) {
+        for (const entry of (parsed.items ?? []).slice(0, 12)) {
           const url = entry.link?.trim();
           const title = entry.title?.trim();
           if (!url || !title) continue;
