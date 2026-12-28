@@ -1,4 +1,4 @@
-﻿import { filterAndCapNews, loadSeenUrls, saveSeenUrls } from "./dedup.js";
+import { filterAndCapNews, loadSeenUrls, saveSeenUrls } from "./dedup.js";
 import { fetchAllNews, fetchMarkets, loadSourcesConfig } from "./ingest.js";
 import { postDiscordWebhook } from "./discord.js";
 import { renderLineDigest } from "./render-line.js";
