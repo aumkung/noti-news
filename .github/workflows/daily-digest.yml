@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "30 0 * * *" # 07:30 น. เวลาไทย (UTC+7)
   workflow_dispatch:
+    inputs:
+      ignore_seen:
+        description: "ส่งข่าวที่เคยส่งแล้วซ้ำได้ (ใช้ทดสอบ)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -25,6 +30,7 @@ jobs:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
           LINE_TARGET_ID: ${{ secrets.LINE_TARGET_ID }}
+          IGNORE_SEEN: ${{ inputs.ignore_seen }}
       - name: Commit seen URLs
         if: always()
         run: |

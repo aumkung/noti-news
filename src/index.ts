@@ -11,14 +11,21 @@ async function main() {
   if (!geminiKey) throw new Error("Missing GEMINI_API_KEY");
 
   const config = loadSourcesConfig();
+  // IGNORE_SEEN=true: resend stories already sent (for testing). Still records what it sends.
+  const ignoreSeen = process.env.IGNORE_SEEN === "true" || process.argv.includes("--ignore-seen");
   const seen = loadSeenUrls();
+  if (ignoreSeen) console.log("IGNORE_SEEN is on: stories sent before can be sent again.");
 
   const [rawNews, markets] = await Promise.all([
     fetchAllNews(config),
     fetchMarkets(),
   ]);
 
-  const candidates = filterAndCapNews(rawNews, seen, config.maxItemsPerCategory);
+  const candidates = filterAndCapNews(
+    rawNews,
+    ignoreSeen ? new Set<string>() : seen,
+    config.maxItemsPerCategory
+  );
   console.log(
     `Fetched ${rawNews.length} items, ${candidates.length} candidates from ${
       new Set(candidates.map((c) => c.source)).size
