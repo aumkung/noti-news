@@ -41,6 +41,8 @@ cron 07:30 (เวลาไทย)
      พร้อมภาพรวมของวัน (overview_th)
   -> จัดเป็น Discord embed: 1 กล่องหัว (วันที่ + ภาพรวม + ราคา) และ 1 กล่องต่อหมวด
   -> ส่งเข้า Discord Webhook (แบ่งให้ไม่เกิน 10 embed / 6,000 ตัวอักษรต่อข้อความ)
+  -> ส่งเข้า LINE OA (broadcast หรือ push, ข้อความธรรมดา สูงสุด 5 bubble x 5,000 ตัวอักษร)
+     ช่องทางหนึ่งพัง อีกช่องทางยังส่งได้
   -> commit state/seen-urls.json กลับเข้า repo
 ```
 
@@ -87,6 +89,7 @@ src/
   chat.ts          ให้ Gemini ตอบคำถาม /news
   gemini.ts        เรียก Gemini พร้อมลองใหม่และสลับโมเดล
   render-discord.ts จัดข่าวเป็น Discord embed (สีตามหมวด) และแบ่งข้อความตามลิมิต
+  line.ts          จัดข้อความ LINE และส่ง broadcast/push
   discord.ts       ส่ง Webhook, ตรวจลายเซ็น, แก้ข้อความ interaction
   types.ts         ชนิดข้อมูลและ zod schema
 state/seen-urls.json                   URL ที่ส่งแล้ว (เก็บล่าสุด 1,000 รายการ)
@@ -100,7 +103,9 @@ vercel.json                            ตั้ง maxDuration 60s และร
 | ชื่อ | ใช้ที่ | จำเป็น | ได้มาจาก |
 |---|---|---|---|
 | `GEMINI_API_KEY` | GitHub, Vercel | ใช่ | [Google AI Studio](https://aistudio.google.com/apikey) |
-| `DISCORD_WEBHOOK_URL` | GitHub | ใช่ | Discord: ตั้งค่าช่อง -> Integrations -> Webhooks -> Copy URL |
+| `DISCORD_WEBHOOK_URL` | GitHub | อย่างน้อย 1 ช่องทาง | Discord: ตั้งค่าช่อง -> Integrations -> Webhooks -> Copy URL |
+| `LINE_CHANNEL_ACCESS_TOKEN` | GitHub | อย่างน้อย 1 ช่องทาง | LINE Developers -> Messaging API -> Channel access token (long-lived) |
+| `LINE_TARGET_ID` | GitHub | ไม่ | ใส่ = push หา user/group นี้คนเดียว, ไม่ใส่ = broadcast หาเพื่อนทุกคนของ OA |
 | `DISCORD_PUBLIC_KEY` | Vercel | ใช่ | Developer Portal -> General Information |
 | `DISCORD_APP_ID` | Vercel, เครื่องตัวเอง | ใช่ | Developer Portal -> General Information (Application ID) |
 | `DISCORD_BOT_TOKEN` | เครื่องตัวเองเท่านั้น | ตอนลงทะเบียนคำสั่ง | Developer Portal -> Bot -> Reset Token |

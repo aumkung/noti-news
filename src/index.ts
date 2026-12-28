@@ -2,6 +2,7 @@ import { filterAndCapNews, loadSeenUrls, saveSeenUrls } from "./dedup.js";
 import { fetchAllNews, fetchMarkets, loadSourcesConfig } from "./ingest.js";
 import { postDiscordEmbeds } from "./discord.js";
 import { batchEmbeds, renderDigestText, renderDiscordDigest } from "./render-discord.js";
+import { renderLineMessages, sendLine } from "./line.js";
 import { summarizeWithGemini } from "./summarize.js";
 
 async function main() {
@@ -31,23 +32,53 @@ async function main() {
   });
 
   const embeds = renderDiscordDigest(digest, markets, candidates);
+  const lineMessages = renderLineMessages(digest, markets, candidates);
 
   if (isDryRun) {
-    console.log("=== DRY RUN OUTPUT ===\n");
+    console.log("=== DRY RUN: DISCORD ===\n");
     console.log(renderDigestText(embeds));
+    console.log("\n=== DRY RUN: LINE ===\n");
+    console.log(lineMessages.join("\n\n--- next bubble ---\n\n"));
     return;
   }
 
   const webhookUrl = process.env.DISCORD_WEBHOOK_URL;
-  if (!webhookUrl) throw new Error("Missing DISCORD_WEBHOOK_URL");
+  const lineToken = process.env.LINE_CHANNEL_ACCESS_TOKEN;
+  const lineTo = process.env.LINE_TARGET_ID || undefined;
+  if (!webhookUrl && !lineToken) {
+    throw new Error("Set DISCORD_WEBHOOK_URL and/or LINE_CHANNEL_ACCESS_TOKEN");
+  }
 
-  await postDiscordEmbeds(webhookUrl, batchEmbeds(embeds));
+  // Send to every channel; one failing must not block the other.
+  const sent: string[] = [];
+  const errors: unknown[] = [];
+  if (webhookUrl) {
+    try {
+      await postDiscordEmbeds(webhookUrl, batchEmbeds(embeds));
+      sent.push("Discord");
+    } catch (err) {
+      errors.push(err);
+    }
+  }
+  if (lineToken) {
+    try {
+      await sendLine({ token: lineToken, to: lineTo, messages: lineMessages });
+      sent.push(lineTo ? "LINE push" : "LINE broadcast");
+    } catch (err) {
+      errors.push(err);
+    }
+  }
+  if (sent.length === 0) throw errors[0];
 
   for (const item of digest.items) {
     for (const url of item.source_urls) seen.add(url);
   }
   saveSeenUrls(seen);
-  console.log(`Sent digest with ${digest.items.length} stories.`);
+  console.log(`Sent digest with ${digest.items.length} stories to ${sent.join(", ")}.`);
+  if (errors.length) {
+    for (const err of errors) console.error(err);
+    process.exitCode = 1; // mark the run red, but seen-urls is already saved
+  }
 }
 
 main().catch((err) => {
