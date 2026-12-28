@@ -13,7 +13,8 @@ interface SourcesConfig {
   feeds: FeedConfig[];
 }
 
-const parser = new Parser({ timeout: 12000 });
+const USER_AGENT = "Mozilla/5.0 (compatible; noti-news RSS reader)";
+const parser = new Parser({ timeout: 12000, headers: { "User-Agent": USER_AGENT } });
 
 export function loadSourcesConfig(): SourcesConfig {
   return JSON.parse(fs.readFileSync("config/sources.json", "utf8"));
@@ -23,7 +24,7 @@ export async function fetchAllNews(
   config: SourcesConfig,
   timeoutMs = 12000
 ): Promise<RawNewsItem[]> {
-  const feedParser = timeoutMs === 12000 ? parser : new Parser({ timeout: timeoutMs });
+  const feedParser = timeoutMs === 12000 ? parser : new Parser({ timeout: timeoutMs, headers: { "User-Agent": USER_AGENT } });
   const cutoffMs = Date.now() - 36 * 60 * 60 * 1000;
   const results: RawNewsItem[] = [];
 

@@ -36,9 +36,11 @@ cron 07:30 (เวลาไทย)
   -> ดึง RSS ทุกแหล่ง (ข่าวใน 36 ชม.ล่าสุด)
   -> ตัดข่าวที่เคยส่งแล้ว (state/seen-urls.json)
   -> ดึงราคา BTC (CoinGecko) และทองคำ (gold-api.com)
-  -> Gemini คัดเลือกและสรุป หมวดละไม่เกิน N ข่าว
-  -> จัดรูปข้อความ
-  -> ส่งเข้า Discord Webhook (แบ่งข้อความให้ไม่เกิน 2,000 ตัวอักษร)
+  -> เลือกข่าวแบบสลับแหล่ง (round-robin) หมวดละไม่เกิน N x 5 ข่าว
+  -> Gemini รวมข่าวเรื่องเดียวกันจากหลายแหล่งเป็น 1 เรื่อง แล้วสรุป หมวดละไม่เกิน N เรื่อง
+     พร้อมภาพรวมของวัน (overview_th)
+  -> จัดเป็น Discord embed: 1 กล่องหัว (วันที่ + ภาพรวม + ราคา) และ 1 กล่องต่อหมวด
+  -> ส่งเข้า Discord Webhook (แบ่งให้ไม่เกิน 10 embed / 6,000 ตัวอักษรต่อข้อความ)
   -> commit state/seen-urls.json กลับเข้า repo
 ```
 
@@ -84,7 +86,7 @@ src/
   summarize.ts     ให้ Gemini สรุปข่าวเช้า (ตอบเป็น JSON ตาม schema)
   chat.ts          ให้ Gemini ตอบคำถาม /news
   gemini.ts        เรียก Gemini พร้อมลองใหม่และสลับโมเดล
-  render-line.ts   จัดรูปข้อความ (ชื่อไฟล์เดิมจากตอนใช้ LINE)
+  render-discord.ts จัดข่าวเป็น Discord embed (สีตามหมวด) และแบ่งข้อความตามลิมิต
   discord.ts       ส่ง Webhook, ตรวจลายเซ็น, แก้ข้อความ interaction
   types.ts         ชนิดข้อมูลและ zod schema
 state/seen-urls.json                   URL ที่ส่งแล้ว (เก็บล่าสุด 1,000 รายการ)
@@ -237,7 +239,7 @@ OpenAPI 3.0 spec (JSON) ที่หน้า Swagger ใช้
 
 ```json
 {
-  "maxItemsPerCategory": 2,
+  "maxItemsPerCategory": 4,
   "feeds": [
     { "category": "ai", "name": "ชื่อแหล่ง", "url": "https://.../feed" }
   ]
@@ -249,7 +251,7 @@ OpenAPI 3.0 spec (JSON) ที่หน้า Swagger ใช้
 ถ้าจะเพิ่มหมวดใหม่ ต้องแก้ 3 ที่:
 1. `CategoryEnum` ใน `src/types.ts`
 2. `enum` ของ `category` ใน `src/summarize.ts`
-3. `CATEGORY_LABELS` และ `order` ใน `src/render-line.ts`
+3. `CATEGORIES` ใน `src/render-discord.ts` (ชื่อ, emoji, สี, ลำดับ)
 
 แหล่งที่ล่มหรือบล็อก (เช่น 403, 429) ระบบจะข้ามเองและเขียน `[WARN] Feed failed` ใน log
 

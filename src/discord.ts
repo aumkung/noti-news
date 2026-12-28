@@ -18,6 +18,22 @@ export function splitMessage(text: string, max = MAX_LEN): string[] {
   return chunks;
 }
 
+export async function postDiscordEmbeds(
+  webhookUrl: string,
+  batches: object[][]
+): Promise<void> {
+  for (const embeds of batches) {
+    const res = await fetch(webhookUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ embeds, allowed_mentions: { parse: [] } }),
+    });
+    if (!res.ok) {
+      throw new Error(`Discord webhook failed (${res.status}): ${await res.text()}`);
+    }
+  }
+}
+
 export async function postDiscordWebhook(webhookUrl: string, text: string): Promise<void> {
   for (const chunk of splitMessage(text)) {
     const res = await fetch(webhookUrl, {

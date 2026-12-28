@@ -33,10 +33,13 @@ export const SummarizedNewsSchema = z.object({
   title_th: z.string(),
   summary_th: z.string(),
   why_it_matters_th: z.string(),
-  source_url: z.string().url(),
+  /** Every input URL that covers this same story (merged from many sources). */
+  source_urls: z.array(z.string().url()).min(1),
 });
 
 export const DigestOutputSchema = z.object({
+  /** 2-3 sentence overview of the whole day. */
+  overview_th: z.string().default(""),
   items: z.array(SummarizedNewsSchema),
 });
 

@@ -20,19 +20,37 @@ export function filterAndCapNews(
   seen: Set<string>,
   maxPerCategory: number
 ): RawNewsItem[] {
-  const byCategory = new Map<Category, RawNewsItem[]>();
+  // Group fresh items by category, then by source.
+  const byCategory = new Map<Category, Map<string, RawNewsItem[]>>();
   const batchUrls = new Set<string>();
 
   for (const item of items) {
     if (seen.has(item.url) || batchUrls.has(item.url)) continue;
     batchUrls.add(item.url);
 
-    const list = byCategory.get(item.category) ?? [];
-    if (list.length < maxPerCategory * 3) {
-      list.push(item);
-      byCategory.set(item.category, list);
-    }
+    const bySource = byCategory.get(item.category) ?? new Map<string, RawNewsItem[]>();
+    const list = bySource.get(item.source) ?? [];
+    list.push(item);
+    bySource.set(item.source, list);
+    byCategory.set(item.category, bySource);
   }
 
-  return Array.from(byCategory.values()).flat();
+  // Take items round-robin across sources so no single feed fills the category.
+  // Extra room lets Gemini find the same story from several outlets and merge it.
+  const cap = maxPerCategory * 5;
+  const result: RawNewsItem[] = [];
+  for (const bySource of byCategory.values()) {
+    const queues = Array.from(bySource.values());
+    let taken = 0;
+    for (let round = 0; taken < cap && queues.some((q) => q.length > round); round++) {
+      for (const q of queues) {
+        if (taken >= cap) break;
+        if (q[round]) {
+          result.push(q[round]);
+          taken++;
+        }
+      }
+    }
+  }
+  return result;
 }
