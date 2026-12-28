@@ -19,14 +19,18 @@ export function loadSourcesConfig(): SourcesConfig {
   return JSON.parse(fs.readFileSync("config/sources.json", "utf8"));
 }
 
-export async function fetchAllNews(config: SourcesConfig): Promise<RawNewsItem[]> {
+export async function fetchAllNews(
+  config: SourcesConfig,
+  timeoutMs = 12000
+): Promise<RawNewsItem[]> {
+  const feedParser = timeoutMs === 12000 ? parser : new Parser({ timeout: timeoutMs });
   const cutoffMs = Date.now() - 36 * 60 * 60 * 1000;
   const results: RawNewsItem[] = [];
 
   await Promise.all(
     config.feeds.map(async (feed) => {
       try {
-        const parsed = await parser.parseURL(feed.url);
+        const parsed = await feedParser.parseURL(feed.url);
         for (const entry of (parsed.items ?? []).slice(0, 8)) {
           const url = entry.link?.trim();
           const title = entry.title?.trim();
