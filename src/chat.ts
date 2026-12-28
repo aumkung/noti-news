@@ -1,4 +1,5 @@
 ﻿import { GoogleGenAI } from "@google/genai";
+import { generateWithRetry } from "./gemini.js";
 import { fetchAllNews, loadSourcesConfig } from "./ingest.js";
 
 export async function answerNewsQuestion(apiKey: string, question: string): Promise<string> {
@@ -23,12 +24,7 @@ QUESTION: ${question}
 NEWS:
 ${JSON.stringify(items)}`;
 
-  const response = await ai.models.generateContent({
-    model: "gemini-3.8-flash",
-    contents: prompt,
-    config: { temperature: 0.2 },
-  });
-
-  const text = (response.text || "à¸‚à¸­à¸­à¸ à¸±à¸¢ à¸•à¸­à¸™à¸™à¸µà¹‰à¸ªà¸£à¸¸à¸›à¸‚à¹ˆà¸²à¸§à¹„à¸¡à¹ˆà¹„à¸”à¹‰").trim();
+  const responseText = await generateWithRetry(ai, prompt, { temperature: 0.2 });
+  const text = (responseText || "à¸‚à¸­à¸­à¸ à¸±à¸¢ à¸•à¸­à¸™à¸™à¸µà¹‰à¸ªà¸£à¸¸à¸›à¸‚à¹ˆà¸²à¸§à¹„à¸¡à¹ˆà¹„à¸”à¹‰").trim();
   return text.length > 4900 ? text.slice(0, 4897) + "..." : text;
 }
