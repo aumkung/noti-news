@@ -2,7 +2,7 @@ import { filterAndCapNews, loadSeenUrls, saveSeenUrls } from "./dedup.js";
 import { fetchAllNews, fetchMarkets, loadSourcesConfig } from "./ingest.js";
 import { postDiscordEmbeds } from "./discord.js";
 import { batchEmbeds, renderDigestText, renderDiscordDigest } from "./render-discord.js";
-import { renderLineMessages, sendLine } from "./line.js";
+import { renderLineFlex, renderLineMessages, sendLine } from "./line.js";
 import { summarizeWithGemini } from "./summarize.js";
 
 async function main() {
@@ -32,6 +32,7 @@ async function main() {
   });
 
   const embeds = renderDiscordDigest(digest, markets, candidates);
+  const lineFlex = renderLineFlex(digest, markets, candidates);
   const lineMessages = renderLineMessages(digest, markets, candidates);
 
   if (isDryRun) {
@@ -39,6 +40,8 @@ async function main() {
     console.log(renderDigestText(embeds));
     console.log("\n=== DRY RUN: LINE ===\n");
     console.log(lineMessages.join("\n\n--- next bubble ---\n\n"));
+    console.log("\n=== DRY RUN: LINE FLEX (paste into https://developers.line.biz/flex-simulator/) ===\n");
+    console.log(JSON.stringify((lineFlex as { contents: unknown }).contents));
     return;
   }
 
@@ -62,8 +65,17 @@ async function main() {
   }
   if (lineToken) {
     try {
-      await sendLine({ token: lineToken, to: lineTo, messages: lineMessages });
-      sent.push(lineTo ? "LINE push" : "LINE broadcast");
+      const mode = lineTo ? "LINE push" : "LINE broadcast";
+      try {
+        await sendLine({ token: lineToken, to: lineTo, messages: [lineFlex] });
+        sent.push(`${mode} (flex)`);
+      } catch (flexErr) {
+        // Only a rejected layout (400) falls back; auth or quota errors would fail again.
+        if (!String(flexErr).includes("(400)")) throw flexErr;
+        console.warn("[WARN] LINE Flex rejected, sending plain text:", (flexErr as Error).message);
+        await sendLine({ token: lineToken, to: lineTo, messages: lineMessages });
+        sent.push(`${mode} (text)`);
+      }
     } catch (err) {
       errors.push(err);
     }

@@ -87,11 +87,204 @@ export function renderLineMessages(
   return messages;
 }
 
+// ---------- Flex Message (carousel: 1 cover card + 1 card per category) ----------
+
+const CATEGORY_COLORS: Record<Category, string> = {
+  ai: "#7C3AED",
+  ai_dev_tools: "#0891B2",
+  software_dev: "#2563EB",
+  security: "#DC2626",
+  it_hardware: "#D97706",
+  it: "#059669",
+};
+
+const FLEX_MAX_BYTES = 45000; // LINE limit for a carousel is 50 KB of JSON
+
+type Flex = Record<string, unknown>;
+
+function uriAction(url: string): Flex | undefined {
+  return /^https?:\/\//.test(url) && url.length <= 1000
+    ? { type: "uri", label: "เปิด", uri: url }
+    : undefined;
+}
+
+function text(t: string, extra: Flex = {}): Flex {
+  return { type: "text", text: t || "-", wrap: true, ...extra };
+}
+
+function coverBubble(
+  digest: DigestOutput,
+  markets: MarketSnapshot[],
+  today: string,
+  sourceCount: number
+): Flex {
+  const marketRows: Flex[] = markets.map((m) => {
+    const down = m.change24h?.startsWith("-");
+    return {
+      type: "box",
+      layout: "horizontal",
+      contents: [
+        text(m.label, { size: "sm", color: "#555555", flex: 5 }),
+        text(m.priceText, { size: "sm", weight: "bold", align: "end", flex: 5 }),
+        text(m.change24h ? `${down ? "▼" : "▲"} ${m.change24h}` : " ", {
+          size: "xs",
+          align: "end",
+          flex: 3,
+          color: down ? "#DC2626" : "#16A34A",
+          gravity: "center",
+        }),
+      ],
+    };
+  });
+
+  return {
+    type: "bubble",
+    header: {
+      type: "box",
+      layout: "vertical",
+      backgroundColor: "#111827",
+      paddingAll: "16px",
+      contents: [
+        text("📰 Tech & Market Digest", { color: "#FFFFFF", weight: "bold", size: "lg" }),
+        text(today, { color: "#9CA3AF", size: "xs", margin: "sm" }),
+      ],
+    },
+    body: {
+      type: "box",
+      layout: "vertical",
+      spacing: "md",
+      contents: [
+        text("ภาพรวมวันนี้", { weight: "bold", size: "sm", color: "#111827" }),
+        text(digest.overview_th || "ยังไม่มีภาพรวม", { size: "sm", color: "#374151" }),
+        ...(marketRows.length
+          ? [{ type: "separator", margin: "lg" }, text("📊 ตลาด", { weight: "bold", size: "sm", margin: "lg" }), ...marketRows]
+          : []),
+      ],
+    },
+    footer: {
+      type: "box",
+      layout: "vertical",
+      contents: [
+        text(`${digest.items.length} เรื่อง จาก ${sourceCount} แหล่ง • ปัดดูทีละหมวด ›`, {
+          size: "xxs",
+          color: "#9CA3AF",
+          align: "center",
+        }),
+      ],
+    },
+  };
+}
+
+function categoryBubble(
+  label: string,
+  color: string,
+  items: DigestOutput["items"],
+  names: Map<string, string>,
+  summaryMax: number
+): Flex {
+  const blocks: Flex[] = [];
+  items.forEach((item, idx) => {
+    if (idx > 0) blocks.push({ type: "separator", margin: "lg" });
+    const summary =
+      item.summary_th.length > summaryMax ? item.summary_th.slice(0, summaryMax - 1) + "…" : item.summary_th;
+    const sources = item.source_urls.slice(0, 3).map((u) => {
+      const action = uriAction(u);
+      return text(`🔗 ${sourceName(u, names)}`, {
+        size: "xxs",
+        color: color,
+        flex: 0,
+        ...(action ? { action } : {}),
+      });
+    });
+    const titleAction = uriAction(item.source_urls[0]);
+    blocks.push({
+      type: "box",
+      layout: "vertical",
+      spacing: "sm",
+      margin: idx > 0 ? "lg" : "none",
+      contents: [
+        text(`${idx + 1}. ${item.title_th}`, {
+          weight: "bold",
+          size: "sm",
+          color: "#111827",
+          ...(titleAction ? { action: titleAction } : {}),
+        }),
+        text(summary, { size: "xs", color: "#4B5563" }),
+        text(`💡 ${item.why_it_matters_th}`, { size: "xs", color: "#6B7280" }),
+        {
+          type: "box",
+          layout: "horizontal",
+          spacing: "md",
+          contents: [
+            ...(item.source_urls.length > 1
+              ? [text(`📚 ${item.source_urls.length} แหล่ง`, { size: "xxs", color: "#9CA3AF", flex: 0 })]
+              : []),
+            ...sources,
+          ],
+        },
+      ],
+    });
+  });
+
+  return {
+    type: "bubble",
+    header: {
+      type: "box",
+      layout: "vertical",
+      backgroundColor: color,
+      paddingAll: "14px",
+      contents: [text(label, { color: "#FFFFFF", weight: "bold", size: "md" })],
+    },
+    body: { type: "box", layout: "vertical", contents: blocks },
+  };
+}
+
+/** One Flex carousel message. Shrinks summaries if the JSON gets near LINE's size limit. */
+export function renderLineFlex(
+  digest: DigestOutput,
+  markets: MarketSnapshot[],
+  candidates: RawNewsItem[]
+): Flex {
+  const names = new Map(candidates.map((c) => [c.url, c.source]));
+  const today = new Date().toLocaleDateString("th-TH", {
+    timeZone: "Asia/Bangkok",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+  const sourceCount = new Set(digest.items.flatMap((i) => i.source_urls.map((u) => sourceName(u, names)))).size;
+
+  const build = (summaryMax: number): Flex => {
+    const bubbles: Flex[] = [coverBubble(digest, markets, today, sourceCount)];
+    for (const cat of CATEGORIES) {
+      const items = digest.items.filter((i) => i.category === cat.key);
+      if (items.length) bubbles.push(categoryBubble(cat.label, CATEGORY_COLORS[cat.key], items, names, summaryMax));
+    }
+    const alt = `📰 Tech Digest ${today}: ${digest.items.map((i) => i.title_th).join(" | ")}`;
+    return {
+      type: "flex",
+      altText: alt.length > 400 ? alt.slice(0, 399) + "…" : alt,
+      contents: { type: "carousel", contents: bubbles.slice(0, 12) },
+    };
+  };
+
+  for (const max of [400, 250, 150, 80]) {
+    const msg = build(max);
+    if (Buffer.byteLength(JSON.stringify(msg), "utf8") <= FLEX_MAX_BYTES) return msg;
+  }
+  return build(50);
+}
+
 /** Push to one user/group when `to` is set, otherwise broadcast to every friend of the OA. */
-export async function sendLine(params: { token: string; to?: string; messages: string[] }): Promise<void> {
+export async function sendLine(params: {
+  token: string;
+  to?: string;
+  messages: (string | Flex)[];
+}): Promise<void> {
   const endpoint = params.to ? "push" : "broadcast";
   const body: Record<string, unknown> = {
-    messages: params.messages.map((text) => ({ type: "text", text })),
+    messages: params.messages.map((m) => (typeof m === "string" ? { type: "text", text: m } : m)),
   };
   if (params.to) body.to = params.to;
 
