@@ -1,6 +1,6 @@
-import { filterAndCapNews, loadSeenUrls, saveSeenUrls } from "./dedup.js";
+﻿import { filterAndCapNews, loadSeenUrls, saveSeenUrls } from "./dedup.js";
 import { fetchAllNews, fetchMarkets, loadSourcesConfig } from "./ingest.js";
-import { pushLineText } from "./line.js";
+import { postDiscordWebhook } from "./discord.js";
 import { renderLineDigest } from "./render-line.js";
 import { summarizeWithGemini } from "./summarize.js";
 
@@ -32,13 +32,10 @@ async function main() {
     return;
   }
 
-  const lineToken = process.env.LINE_CHANNEL_ACCESS_TOKEN;
-  const lineTargetId = process.env.LINE_TARGET_ID;
-  if (!lineToken || !lineTargetId) {
-    throw new Error("Missing LINE_CHANNEL_ACCESS_TOKEN or LINE_TARGET_ID");
-  }
+  const webhookUrl = process.env.DISCORD_WEBHOOK_URL;
+  if (!webhookUrl) throw new Error("Missing DISCORD_WEBHOOK_URL");
 
-  await pushLineText({ token: lineToken, to: lineTargetId, text: message });
+  await postDiscordWebhook(webhookUrl, message);
 
   for (const item of digest.items) {
     seen.add(item.source_url);

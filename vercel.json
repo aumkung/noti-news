@@ -1,6 +1,6 @@
 {
   "functions": {
-    "api/webhook.ts": {
+    "api/discord.ts": {
       "maxDuration": 60,
       "includeFiles": "config/**"
     }

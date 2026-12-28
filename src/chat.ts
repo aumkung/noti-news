@@ -1,13 +1,5 @@
-import crypto from "node:crypto";
-import { GoogleGenAI } from "@google/genai";
+﻿import { GoogleGenAI } from "@google/genai";
 import { fetchAllNews, loadSourcesConfig } from "./ingest.js";
-
-export function verifyLineSignature(rawBody: string, signature: string | null, secret: string): boolean {
-  if (!signature) return false;
-  const expected = crypto.createHmac("sha256", secret).update(rawBody).digest();
-  const given = Buffer.from(signature, "base64");
-  return given.length === expected.length && crypto.timingSafeEqual(given, expected);
-}
 
 export async function answerNewsQuestion(apiKey: string, question: string): Promise<string> {
   const config = loadSourcesConfig();
@@ -21,10 +13,10 @@ export async function answerNewsQuestion(apiKey: string, question: string): Prom
   }));
 
   const ai = new GoogleGenAI({ apiKey });
-  const prompt = `คุณคือผู้ช่วยสรุปข่าวใน LINE ตอบเป็นภาษาไทย สั้น กระชับ
-ใช้เฉพาะข่าวใน NEWS ด้านล่างเท่านั้น ห้ามแต่งข่าวเพิ่ม
-ตอบคำถามของผู้ใช้ เลือกข่าวที่เกี่ยวข้อง 3-5 ข่าว แต่ละข่าวมีหัวข้อ สรุป 1-2 ประโยค และลิงก์
-ถ้าไม่มีข่าวที่เกี่ยวข้อง ให้บอกตรงๆ
+  const prompt = `à¸„à¸¸à¸“à¸„à¸·à¸­à¸œà¸¹à¹‰à¸Šà¹ˆà¸§à¸¢à¸ªà¸£à¸¸à¸›à¸‚à¹ˆà¸²à¸§à¹ƒà¸™ LINE à¸•à¸­à¸šà¹€à¸›à¹‡à¸™à¸ à¸²à¸©à¸²à¹„à¸—à¸¢ à¸ªà¸±à¹‰à¸™ à¸à¸£à¸°à¸Šà¸±à¸š
+à¹ƒà¸Šà¹‰à¹€à¸‰à¸žà¸²à¸°à¸‚à¹ˆà¸²à¸§à¹ƒà¸™ NEWS à¸”à¹‰à¸²à¸™à¸¥à¹ˆà¸²à¸‡à¹€à¸—à¹ˆà¸²à¸™à¸±à¹‰à¸™ à¸«à¹‰à¸²à¸¡à¹à¸•à¹ˆà¸‡à¸‚à¹ˆà¸²à¸§à¹€à¸žà¸´à¹ˆà¸¡
+à¸•à¸­à¸šà¸„à¸³à¸–à¸²à¸¡à¸‚à¸­à¸‡à¸œà¸¹à¹‰à¹ƒà¸Šà¹‰ à¹€à¸¥à¸·à¸­à¸à¸‚à¹ˆà¸²à¸§à¸—à¸µà¹ˆà¹€à¸à¸µà¹ˆà¸¢à¸§à¸‚à¹‰à¸­à¸‡ 3-5 à¸‚à¹ˆà¸²à¸§ à¹à¸•à¹ˆà¸¥à¸°à¸‚à¹ˆà¸²à¸§à¸¡à¸µà¸«à¸±à¸§à¸‚à¹‰à¸­ à¸ªà¸£à¸¸à¸› 1-2 à¸›à¸£à¸°à¹‚à¸¢à¸„ à¹à¸¥à¸°à¸¥à¸´à¸‡à¸à¹Œ
+à¸–à¹‰à¸²à¹„à¸¡à¹ˆà¸¡à¸µà¸‚à¹ˆà¸²à¸§à¸—à¸µà¹ˆà¹€à¸à¸µà¹ˆà¸¢à¸§à¸‚à¹‰à¸­à¸‡ à¹ƒà¸«à¹‰à¸šà¸­à¸à¸•à¸£à¸‡à¹†
 
 QUESTION: ${question}
 
@@ -37,17 +29,6 @@ ${JSON.stringify(items)}`;
     config: { temperature: 0.2 },
   });
 
-  const text = (response.text || "ขออภัย ตอนนี้สรุปข่าวไม่ได้").trim();
+  const text = (response.text || "à¸‚à¸­à¸­à¸ à¸±à¸¢ à¸•à¸­à¸™à¸™à¸µà¹‰à¸ªà¸£à¸¸à¸›à¸‚à¹ˆà¸²à¸§à¹„à¸¡à¹ˆà¹„à¸”à¹‰").trim();
   return text.length > 4900 ? text.slice(0, 4897) + "..." : text;
-}
-
-export async function replyLineText(token: string, replyToken: string, text: string): Promise<void> {
-  const res = await fetch("https://api.line.me/v2/bot/message/reply", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ replyToken, messages: [{ type: "text", text }] }),
-  });
-  if (!res.ok) {
-    throw new Error(`LINE reply failed (${res.status}): ${await res.text()}`);
-  }
 }
