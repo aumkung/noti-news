@@ -1,6 +1,6 @@
 import type { GenerateContentConfig, GoogleGenAI } from "@google/genai";
 
-const MODELS = ["gemini-3.8-flash", "gemini-2.5-flash"];
+const MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
 const DELAYS_MS = [0, 3000, 8000];
 const REQUEST_TIMEOUT_MS = 30000;
 
