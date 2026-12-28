@@ -1,7 +1,10 @@
 import type { GenerateContentConfig, GoogleGenAI } from "@google/genai";
 
-const MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
-const DELAYS_MS = [0, 3000, 8000];
+const MODELS = (process.env.GEMINI_MODELS ?? "gemini-3.8-flash,gemini-3.6-flash,gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-2.5-flash-lite")
+  .split(",")
+  .map((m) => m.trim())
+  .filter(Boolean);
+const DELAYS_MS = [0, 5000, 15000];
 const REQUEST_TIMEOUT_MS = 30000;
 
 function isFatal(err: unknown): boolean {
