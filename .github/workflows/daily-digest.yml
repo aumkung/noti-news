@@ -1,12 +1,10 @@
 name: Daily Tech & Market Digest
 
 on:
+  # Main trigger: cron-job.org calls workflow_dispatch at 07:30 sharp (see docs/README.md).
+  # Backup: GitHub schedule, which is often late or skipped. It skips itself if today was already sent.
   schedule:
-    # GitHub often drops/delays runs on busy slots (:00, :30). Two off-peak slots; the second
-    # only sends if the first did not (see "Already sent today?" step).
-    - cron: "17 0 * * *" # 07:17 น. เวลาไทย (UTC+7)
-    - cron: "47 0 * * *" # 07:47 น. เวลาไทย (สำรอง)
-    - cron: "35 6 * * *" # TEMP TEST 13:35 น. เวลาไทย - ลบออกหลังทดสอบ
+    - cron: "17 1 * * *" # 08:17 น. เวลาไทย (สำรอง)
   workflow_dispatch:
     inputs:
       ignore_seen:

@@ -47,7 +47,8 @@ cron 07:30 (เวลาไทย)
 ```
 
 Workflow: `.github/workflows/daily-digest.yml`
-- ตั้งเวลา `30 0 * * *` (UTC) = 07:30 เวลาไทย
+- ตัวหลัก: cron-job.org กด Run workflow ตอน 07:30 (ดูข้อ 4.3)
+- สำรอง: GitHub schedule `17 1 * * *` (UTC) = 08:17 เวลาไทย ข้ามเองถ้าวันนี้ส่งแล้ว
 - กด Run เองได้ (`workflow_dispatch`)
 - ต้องเปิดสิทธิ์ `contents: write` เพื่อ commit `seen-urls.json`
 
@@ -150,6 +151,26 @@ vercel.json                            ตั้ง maxDuration 60s และร
    `https://discord.com/oauth2/authorize?client_id=<APP_ID>&scope=bot+applications.commands&permissions=2048`
 9. ใน Discord กด Ctrl+R แล้วพิมพ์ `/news` เลือกจากรายการ -> ใส่ `topic`
 
+### 4.3 ตั้งเวลาให้ตรงด้วย cron-job.org
+
+GitHub schedule มักช้าหรือข้ามรอบ จึงใช้ cron-job.org กด Run workflow แทนตอน 07:30
+GitHub schedule 08:17 ยังอยู่เป็นรอบสำรอง และจะข้ามเองถ้าวันนี้ส่งไปแล้ว
+
+1. สร้าง token: GitHub -> Settings -> Developer settings -> Fine-grained tokens -> Generate
+   - Repository access: Only select -> `noti-news`
+   - Permissions -> Actions: **Read and write**
+   - Expiration: ตั้งตามต้องการ (หมดอายุแล้วต้องสร้างใหม่)
+2. cron-job.org -> Create cronjob
+   - URL: `https://api.github.com/repos/aumkung/noti-news/actions/workflows/daily-digest.yml/dispatches`
+   - Schedule: Every day 07:30, Time zone `Asia/Bangkok`
+   - Advanced -> Request method: `POST`
+   - Headers:
+     - `Authorization: Bearer <TOKEN>`
+     - `Accept: application/vnd.github+json`
+     - `Content-Type: application/json`
+     - `User-Agent: cron-job.org`
+   - Request body: `{"ref":"main"}`
+3. กด Test run ต้องได้ `204` แล้วดู Actions จะมีรอบใหม่
 ---
 
 ## 5. API routes
