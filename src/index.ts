@@ -61,7 +61,8 @@ async function main() {
 
   const webhookUrl = process.env.DISCORD_WEBHOOK_URL;
   const lineToken = process.env.LINE_CHANNEL_ACCESS_TOKEN;
-  const lineTo = process.env.LINE_TARGET_ID || undefined;
+  const rawLineTo = process.env.LINE_TARGET_ID?.trim();
+  const lineTo = rawLineTo && rawLineTo.toLowerCase() !== "broadcast" ? rawLineTo : undefined;
   if (!webhookUrl && !lineToken) {
     throw new Error("Set DISCORD_WEBHOOK_URL and/or LINE_CHANNEL_ACCESS_TOKEN");
   }

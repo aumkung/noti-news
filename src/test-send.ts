@@ -37,7 +37,8 @@ async function testDiscord() {
 async function testLine() {
   console.log("\n=== LINE ===");
   const token = process.env.LINE_CHANNEL_ACCESS_TOKEN;
-  const to = process.env.LINE_TARGET_ID || undefined;
+  const rawTo = process.env.LINE_TARGET_ID?.trim();
+  const to = rawTo && rawTo.toLowerCase() !== "broadcast" ? rawTo : undefined;
   if (!token) return bad("LINE_CHANNEL_ACCESS_TOKEN ไม่ได้ตั้งไว้ใน GitHub secrets (ข่าวเช้าจะข้าม LINE เงียบๆ)");
   ok("มี LINE_CHANNEL_ACCESS_TOKEN");
 

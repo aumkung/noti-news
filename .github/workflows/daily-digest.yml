@@ -2,13 +2,20 @@ name: Daily Tech & Market Digest
 
 on:
   schedule:
-    - cron: "30 0 * * *" # 07:30 น. เวลาไทย (UTC+7)
+    # GitHub often drops/delays runs on busy slots (:00, :30). Two off-peak slots; the second
+    # only sends if the first did not (see "Already sent today?" step).
+    - cron: "17 0 * * *" # 07:17 น. เวลาไทย (UTC+7)
+    - cron: "47 0 * * *" # 07:47 น. เวลาไทย (สำรอง)
   workflow_dispatch:
     inputs:
       ignore_seen:
         description: "ส่งข่าวที่เคยส่งแล้วซ้ำได้ (ใช้ทดสอบ)"
         type: boolean
         default: false
+      line_target_id:
+        description: "LINE ID ที่จะ push หา (U.../C.../R...) เว้นว่าง = ใช้ secret LINE_TARGET_ID, ใส่ broadcast = ส่งหาเพื่อนทุกคน"
+        type: string
+        required: false
 
 permissions:
   contents: write
@@ -19,20 +26,32 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 50
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Already sent today?
+        id: guard
+        if: github.event_name == 'schedule'
+        run: |
+          today=$(TZ=Asia/Bangkok date +%F)
+          last=$(TZ=Asia/Bangkok git log -1 --format=%cd --date=format-local:%F -- state/seen-urls.json)
+          echo "today=$today last_seen_update=$last"
+          if [ "$today" = "$last" ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; fi
       - run: npm install
+        if: steps.guard.outputs.skip != 'true'
       - run: npm start
+        if: steps.guard.outputs.skip != 'true'
         timeout-minutes: 15
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
-          LINE_TARGET_ID: ${{ secrets.LINE_TARGET_ID }}
+          LINE_TARGET_ID: ${{ inputs.line_target_id || secrets.LINE_TARGET_ID }}
           IGNORE_SEEN: ${{ inputs.ignore_seen }}
       - name: Commit seen URLs
-        if: always()
+        if: always() && steps.guard.outputs.skip != 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
