@@ -6,6 +6,7 @@ on:
     # only sends if the first did not (see "Already sent today?" step).
     - cron: "17 0 * * *" # 07:17 น. เวลาไทย (UTC+7)
     - cron: "47 0 * * *" # 07:47 น. เวลาไทย (สำรอง)
+    - cron: "35 6 * * *" # TEMP TEST 13:35 น. เวลาไทย - ลบออกหลังทดสอบ
   workflow_dispatch:
     inputs:
       ignore_seen:
