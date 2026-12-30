@@ -35,7 +35,7 @@
 cron 07:30 (เวลาไทย)
   -> ดึง RSS ทุกแหล่ง (ข่าวใน 36 ชม.ล่าสุด)
   -> ตัดข่าวที่เคยส่งแล้ว (state/seen-urls.json)
-  -> ดึงราคา BTC (CoinGecko) และทองคำ (gold-api.com)
+  -> ดึงราคา BTC (CoinGecko), ทองคำ (gold-api.com) และ USD/THB (open.er-api.com)
   -> เลือกข่าวแบบสลับแหล่ง (round-robin) หมวดละไม่เกิน N x 5 ข่าว
   -> Gemini รวมข่าวเรื่องเดียวกันจากหลายแหล่งเป็น 1 เรื่อง แล้วสรุป หมวดละไม่เกิน N เรื่อง
      พร้อมภาพรวมของวัน (overview_th)
@@ -272,12 +272,18 @@ OpenAPI 3.0 spec (JSON) ที่หน้า Swagger ใช้
 }
 ```
 
-หมวดที่ใช้ได้ (ต้องตรงกับ `src/types.ts`): `it`, `it_hardware`, `software_dev`, `security`, `ai`, `ai_dev_tools`
+หมวดที่ใช้ได้ (ต้องตรงกับ `src/types.ts`): `it`, `it_hardware`, `software_dev`, `security`, `ai`, `ai_dev_tools`, `economy`, `stocks`, `crypto`, `startup`, `world`
+
+`categoryLimits` ใน `config/sources.json` ใช้ตั้งจำนวนเรื่องต่อหมวดแยกจาก `maxItemsPerCategory` (ตอนนี้ economy 3, stocks 3, crypto 2, startup 2, world 2)
+
+ข่าวหุ้น/คริปโต/เศรษฐกิจ: Gemini ถูกสั่งให้สรุปเฉพาะข้อเท็จจริง ไม่แนะนำซื้อขาย และมีข้อความ "ไม่ใช่คำแนะนำการลงทุน" ท้ายข่าว
 
 ถ้าจะเพิ่มหมวดใหม่ ต้องแก้ 3 ที่:
-1. `CategoryEnum` ใน `src/types.ts`
-2. `enum` ของ `category` ใน `src/summarize.ts`
-3. `CATEGORIES` ใน `src/render-discord.ts` (ชื่อ, emoji, สี, ลำดับ)
+1. `CategoryEnum` ใน `src/types.ts` (Gemini schema ใน `src/summarize.ts` อ่านจากที่นี่เอง)
+2. `CATEGORIES` ใน `src/render-discord.ts` (ชื่อ, emoji, สี, ลำดับ)
+3. `CATEGORIES` และ `CATEGORY_COLORS` ใน `src/line.ts`
+
+LINE Flex แสดงได้สูงสุด 12 การ์ด (หน้าปก + 11 หมวด) ถ้าเพิ่มหมวดเกินนี้ ต้องรวมหมวดหรือเปลี่ยนเป็นหลายข้อความ
 
 แหล่งที่ล่มหรือบล็อก (เช่น 403, 429) ระบบจะข้ามเองและเขียน `[WARN] Feed failed` ใน log
 

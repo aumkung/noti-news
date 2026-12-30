@@ -7,6 +7,11 @@ export const CategoryEnum = z.enum([
   "security",
   "ai",
   "ai_dev_tools",
+  "economy",
+  "stocks",
+  "crypto",
+  "world",
+  "startup",
 ]);
 
 export type Category = z.infer<typeof CategoryEnum>;

@@ -24,7 +24,8 @@ async function main() {
   const candidates = filterAndCapNews(
     rawNews,
     ignoreSeen ? new Set<string>() : seen,
-    config.maxItemsPerCategory
+    config.maxItemsPerCategory,
+    config.categoryLimits
   );
   console.log(
     `Fetched ${rawNews.length} items, ${candidates.length} candidates from ${
@@ -36,6 +37,7 @@ async function main() {
     apiKey: geminiKey,
     candidates,
     maxPerCategory: config.maxItemsPerCategory,
+    categoryLimits: config.categoryLimits as Record<string, number> | undefined,
   });
 
   const count = (list: { category: string }[]) =>

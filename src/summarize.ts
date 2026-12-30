@@ -1,11 +1,12 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import { generateWithRetry } from "./gemini.js";
-import { DigestOutputSchema, type DigestOutput, type RawNewsItem } from "./types.js";
+import { CategoryEnum, DigestOutputSchema, type DigestOutput, type RawNewsItem } from "./types.js";
 
 export async function summarizeWithGemini(params: {
   apiKey: string;
   candidates: RawNewsItem[];
   maxPerCategory: number;
+  categoryLimits?: Record<string, number>;
 }): Promise<DigestOutput> {
   if (params.candidates.length === 0) {
     return { overview_th: "", items: [] };
@@ -23,14 +24,20 @@ export async function summarizeWithGemini(params: {
     snippet: c.snippet,
   }));
 
-  const prompt = `คุณคือบรรณาธิการข่าวเทคโนโลยีสำหรับ Software Developer ชาวไทย
+  const categories = CategoryEnum.options;
+  const limitLines = categories
+    .map((c) => `   - ${c}: ${params.categoryLimits?.[c] ?? params.maxPerCategory} เรื่อง`)
+    .join("\n");
+
+  const prompt = `คุณคือบรรณาธิการข่าวประจำวันสำหรับ Software Developer ชาวไทย ที่สนใจเทคโนโลยี เศรษฐกิจ หุ้น และคริปโต
 INPUT คือข่าวจากหลายสำนัก ข่าวเรื่องเดียวกันอาจมาจากหลายแหล่ง
 
 งานของคุณ:
 1. จัดกลุ่มข่าวที่พูดถึง "เรื่องเดียวกัน" เข้าด้วยกัน แล้วสรุปรวมเป็น 1 รายการ
    ใส่ทุก url ของกลุ่มนั้นใน source_urls (ข่าวที่มีหลายแหล่งยืนยัน ถือว่าสำคัญกว่า)
-2. ทุกหมวดต้องได้ ${params.maxPerCategory} เรื่องพอดี ถ้าหมวดนั้นมีเรื่องต่างกันพอ
-   (หมวด: it, it_hardware, software_dev, security, ai, ai_dev_tools) เรียงจากสำคัญมากไปน้อย
+2. แต่ละหมวดต้องได้จำนวนเรื่องดังนี้ (ถ้าหมวดนั้นมีเรื่องต่างกันพอ) เรียงจากสำคัญมากไปน้อย
+${limitLines}
+   หมวดการเงิน: economy = เศรษฐกิจไทย/โลก, stocks = หุ้น/ตลาดทุน, crypto = คริปโต, world = ข่าวโลก, startup = สตาร์ทอัพ/ธุรกิจ
    ถ้ามีไม่พอ ให้ใส่เท่าที่มี อย่าตัดข่าวทิ้งเพียงเพราะดูไม่ใหญ่
    รวมเฉพาะข่าวที่เป็นเหตุการณ์เดียวกันจริงๆ ห้ามรวมข่าวต่างเรื่องเพียงเพราะหัวข้อคล้ายกัน
 3. title_th: หัวข้อภาษาไทยสั้น กระชับ ไม่เกิน 80 ตัวอักษร
@@ -42,6 +49,7 @@ INPUT คือข่าวจากหลายสำนัก ข่าวเ�
 กติกาเคร่งครัด:
 - ใช้เฉพาะ url ที่อยู่ใน INPUT เท่านั้น ห้ามสร้างลิงก์เอง
 - ห้ามแต่งข้อเท็จจริงที่ไม่มีใน INPUT
+- ข่าวหุ้น/คริปโต/เศรษฐกิจ: สรุปเฉพาะข้อเท็จจริงและตัวเลข ห้ามแนะนำให้ซื้อหรือขาย ห้ามทำนายราคา
 
 INPUT:
 ${JSON.stringify(input)}`;
@@ -60,7 +68,7 @@ ${JSON.stringify(input)}`;
             properties: {
               category: {
                 type: Type.STRING,
-                enum: ["it", "it_hardware", "software_dev", "security", "ai", "ai_dev_tools"],
+                enum: [...categories],
               },
               title_th: { type: Type.STRING },
               summary_th: { type: Type.STRING },

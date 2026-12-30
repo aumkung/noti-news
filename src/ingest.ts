@@ -10,6 +10,8 @@ interface FeedConfig {
 
 interface SourcesConfig {
   maxItemsPerCategory: number;
+  /** Optional per-category override of maxItemsPerCategory. */
+  categoryLimits?: Partial<Record<Category, number>>;
   feeds: FeedConfig[];
 }
 
@@ -113,6 +115,23 @@ export async function fetchMarkets(): Promise<MarketSnapshot[]> {
     }
   } catch (err) {
     console.warn("[WARN] Gold fetch failed:", (err as Error).message);
+  }
+
+  try {
+    const res = await fetch("https://open.er-api.com/v6/latest/USD");
+    if (res.ok) {
+      const data = (await res.json()) as { rates?: { THB?: number } };
+      if (data.rates?.THB) {
+        snapshots.push({
+          symbol: "USDTHB",
+          label: "USD/THB",
+          priceText: `฿${data.rates.THB.toFixed(2)}`,
+          asOfBkk,
+        });
+      }
+    }
+  } catch (err) {
+    console.warn("[WARN] FX fetch failed:", (err as Error).message);
   }
 
   return snapshots;

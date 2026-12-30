@@ -18,7 +18,8 @@ export function saveSeenUrls(seen: Set<string>): void {
 export function filterAndCapNews(
   items: RawNewsItem[],
   seen: Set<string>,
-  maxPerCategory: number
+  maxPerCategory: number,
+  categoryLimits: Partial<Record<Category, number>> = {}
 ): RawNewsItem[] {
   // Group fresh items by category, then by source.
   const byCategory = new Map<Category, Map<string, RawNewsItem[]>>();
@@ -37,9 +38,9 @@ export function filterAndCapNews(
 
   // Take items round-robin across sources so no single feed fills the category.
   // Extra room lets Gemini find the same story from several outlets and merge it.
-  const cap = maxPerCategory * 5;
-  const result: RawNewsItem[] = [];
-  for (const bySource of byCategory.values()) {
+    const result: RawNewsItem[] = [];
+  for (const [category, bySource] of byCategory.entries()) {
+    const cap = (categoryLimits[category] ?? maxPerCategory) * 5;
     const queues = Array.from(bySource.values());
     let taken = 0;
     for (let round = 0; taken < cap && queues.some((q) => q.length > round); round++) {

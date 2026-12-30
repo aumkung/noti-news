@@ -17,6 +17,11 @@ const CATEGORIES: { key: Category; label: string; color: number }[] = [
   { key: "security", label: "🔐 Security", color: 0xef4444 },
   { key: "it_hardware", label: "🖥️ Hardware", color: 0xf59e0b },
   { key: "it", label: "🌐 IT ทั่วไป", color: 0x10b981 },
+  { key: "economy", label: "💰 เศรษฐกิจ", color: 0xeab308 },
+  { key: "stocks", label: "📈 หุ้น", color: 0x22c55e },
+  { key: "crypto", label: "🪙 คริปโต", color: 0xf97316 },
+  { key: "startup", label: "🚀 สตาร์ทอัพ & ธุรกิจ", color: 0xec4899 },
+  { key: "world", label: "🌍 ข่าวโลก", color: 0x64748b },
 ];
 
 const DESC_LIMIT = 4096;
@@ -72,7 +77,7 @@ export function renderDiscordDigest(
     color: 0x5865f2,
     fields: markets.map(marketField),
     footer: {
-      text: `${digest.items.length} เรื่อง • คัดจาก ${candidates.length} ข่าว ${sourceCount} แหล่ง • สรุปโดย Gemini`,
+      text: `${digest.items.length} เรื่อง • คัดจาก ${candidates.length} ข่าว ${sourceCount} แหล่ง • สรุปโดย Gemini • ไม่ใช่คำแนะนำการลงทุน`,
     },
     timestamp: now.toISOString(),
   };

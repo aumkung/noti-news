@@ -10,6 +10,11 @@ const CATEGORIES: { key: Category; label: string }[] = [
   { key: "security", label: "🔐 Security" },
   { key: "it_hardware", label: "🖥️ Hardware" },
   { key: "it", label: "🌐 IT ทั่วไป" },
+  { key: "economy", label: "💰 เศรษฐกิจ" },
+  { key: "stocks", label: "📈 หุ้น" },
+  { key: "crypto", label: "🪙 คริปโต" },
+  { key: "startup", label: "🚀 สตาร์ทอัพ & ธุรกิจ" },
+  { key: "world", label: "🌍 ข่าวโลก" },
 ];
 
 function sourceName(url: string, names: Map<string, string>): string {
@@ -96,6 +101,11 @@ const CATEGORY_COLORS: Record<Category, string> = {
   security: "#DC2626",
   it_hardware: "#D97706",
   it: "#059669",
+  economy: "#CA8A04",
+  stocks: "#16A34A",
+  crypto: "#EA580C",
+  startup: "#DB2777",
+  world: "#475569",
 };
 
 const FLEX_MAX_BYTES = 45000; // LINE limit for a carousel is 50 KB of JSON
@@ -165,7 +175,7 @@ function coverBubble(
       type: "box",
       layout: "vertical",
       contents: [
-        text(`${digest.items.length} เรื่อง จาก ${sourceCount} แหล่ง • ปัดดูทีละหมวด ›`, {
+        text(`${digest.items.length} เรื่อง จาก ${sourceCount} แหล่ง • ปัดดูทีละหมวด › ไม่ใช่คำแนะนำการลงทุน`, {
           size: "xxs",
           color: "#9CA3AF",
           align: "center",
@@ -255,10 +265,10 @@ export function renderLineFlex(
   });
   const sourceCount = new Set(digest.items.flatMap((i) => i.source_urls.map((u) => sourceName(u, names)))).size;
 
-  const build = (summaryMax: number): Flex => {
+  const build = (summaryMax: number, perBubble: number): Flex => {
     const bubbles: Flex[] = [coverBubble(digest, markets, today, sourceCount)];
     for (const cat of CATEGORIES) {
-      const items = digest.items.filter((i) => i.category === cat.key);
+      const items = digest.items.filter((i) => i.category === cat.key).slice(0, perBubble);
       if (items.length) bubbles.push(categoryBubble(cat.label, CATEGORY_COLORS[cat.key], items, names, summaryMax));
     }
     const alt = `📰 Tech Digest ${today}: ${digest.items.map((i) => i.title_th).join(" | ")}`;
@@ -269,11 +279,13 @@ export function renderLineFlex(
     };
   };
 
-  for (const max of [400, 250, 150, 80]) {
-    const msg = build(max);
+  // Shrink text first, then show fewer stories per card, until it fits LINE's 50 KB limit.
+  const steps: [number, number][] = [[400, 99], [250, 99], [150, 99], [150, 3], [100, 3], [100, 2], [60, 2], [40, 1]];
+  for (const [max, per] of steps) {
+    const msg = build(max, per);
     if (Buffer.byteLength(JSON.stringify(msg), "utf8") <= FLEX_MAX_BYTES) return msg;
   }
-  return build(50);
+  return build(40, 1);
 }
 
 /** Push to one user/group when `to` is set, otherwise broadcast to every friend of the OA. */
