@@ -83,7 +83,15 @@ async function main() {
       errors.push(err);
     }
   }
-  if (lineToken) {
+  if (lineToken && lineTo && !/^[UCR][0-9a-f]{32}$/.test(lineTo)) {
+    errors.push(
+      new Error(
+        `LINE_TARGET_ID "${lineTo.slice(0, 6)}..." is not a LINE userId/groupId/roomId. ` +
+          `It must be U/C/R + 32 hex characters (LINE Developers -> Basic settings -> Your user ID). ` +
+          `The @basic ID and the display name do not work. Skipped LINE.`
+      )
+    );
+  } else if (lineToken) {
     try {
       const mode = lineTo ? "LINE push" : "LINE broadcast";
       try {
